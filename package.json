@@ -1,0 +1,41 @@
+{
+  "name": "smarthome-scheduler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/migrate.ts",
+    "dev": "nuxt dev --host 0.0.0.0",
+    "prestart": "node .output/migrate.cjs",
+    "start": "node .output/server/index.mjs",
+    "build": "nuxt build && esbuild scripts/migrate.ts --platform=node --target=node24 --bundle --define:import.meta.main=true --outfile=.output/migrate.cjs",
+    "test": "node --test test/*.test.ts",
+    "lint": "nuxt prepare && eslint . --max-warnings 0",
+    "lint:fix": "npm run lint -- --fix",
+    "typecheck": "nuxt typecheck && tsc --noEmit --strict --skipLibCheck --target esnext --module nodenext --allowImportingTsExtensions scripts/migrate.ts"
+  },
+  "dependencies": {
+    "@holiday-jp/holiday_jp": "^2.5.2",
+    "@lucide/vue": "^1.96.0",
+    "cron-parser": "^5.12.1",
+    "luxon": "^3.7.2",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.4.5"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "^11.0.8"
+    },
+    "tar": "^8.2.3"
+  }
+}

@@ -1,0 +1,10 @@
+*
+!app/
+!server/
+!scripts/
+!shared/
+!test/
+!package*.json
+!tsconfig.json
+!nuxt.config.ts
+!eslint.config.mjs
