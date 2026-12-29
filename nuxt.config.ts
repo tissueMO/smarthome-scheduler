@@ -4,6 +4,15 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   app: { head: { title: '我が家のスケジューラー', htmlAttrs: { lang: 'ja' } } },
   compatibilityDate: '2026-01-01',
+
+  // 操作名のないリクエストも含めて同じハンドラーで判定
+  serverHandlers: [
+    '/api/actions',
+    '/api/actions/**:kind',
+    '/actions',
+    '/actions/**:kind',
+  ].map((route) => ({ route, handler: '~~/server/handlers/actions.ts' })),
+
   eslint: {
     config: {
       tooling: { jsdoc: true, regexp: false, unicorn: false },

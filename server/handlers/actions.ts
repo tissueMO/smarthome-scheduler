@@ -1,14 +1,17 @@
-import { store, submit } from '../../lib/http';
+import { store, submit } from '../lib/http';
 
 /**
  * Slackのコマンドを受け取り、登録結果を直接返します。
  */
 export default defineEventHandler(async (event) => {
-  // コマンド種別と送信元の確認
+  // 未対応の操作は画面に転送せず、アプリで拒否
   const kind = getRouterParam(event, 'kind');
   if (kind !== 'spot' && kind !== 'silent') {
     throw createError({ statusCode: 404 });
   }
+  assertMethod(event, 'POST');
+
+  // Slack コマンドの受付条件
   if (!getHeader(event, 'user-agent')?.includes('Slackbot')) {
     throw createError({ statusCode: 403 });
   }
