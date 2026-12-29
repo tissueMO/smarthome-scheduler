@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ScheduleStore } from '../server/lib/store.ts';
 
-test('一覧、設定変更、臨時予約と抑制を保存し、古い一覧からの上書きを防ぐ', (t) => {
+test('一覧、設定変更、予約と抑制を保存し、古い一覧からの上書きを防ぐ', (t) => {
   // テスト専用の保存先
   const dir = mkdtempSync(join(tmpdir(), 'plan-'));
   t.after(() => rmSync(dir, { recursive: true }));
 
-  // マスターと臨時設定の登録
+  // マスター、予約、抑制の登録
   const store = new ScheduleStore(dir);
   const before = store.list();
   const saved = store.replace({ ...before, targets: [{ name: 'light', url: 'https://example.org/' }] });

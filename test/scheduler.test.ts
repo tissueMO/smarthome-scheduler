@@ -21,10 +21,10 @@ test('年始の祝日と週末を日本時間で判定し、次の実行日時�
   }
 });
 
-test('抑制終了の分を含めて定期実行を止め、臨時予約だけを実行する', () => {
+test('抑制終了の分を含めて定期実行を止め、予約だけを実行する', () => {
   const plan = { ...PLAN, reservations: [SILENT, SPOT] };
 
-  // 抑制中の臨時予約と終了後の定期実行
+  // 抑制中の予約と終了後の定期実行
   assert.equal(preview(JOB, plan.reservations, NOW)[0], '2027-01-03T00:00');
   assert.deepEqual(due(plan, new Date('2027-01-01T00:00:01+09:00')), [LIGHT]);
   assert.deepEqual(due(plan, new Date('2027-01-01T00:01:00+09:00')), []);

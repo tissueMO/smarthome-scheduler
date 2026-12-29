@@ -89,7 +89,7 @@ export class ScheduleStore {
   }
 
   /**
-   * 名前を指定して臨時予約または抑制を追加します。
+   * 名前を指定して予約または抑制を追加します。
    */
   reserve(type: 'spot' | 'silent', input: unknown) {
     const item = { ...z.looseObject({}).parse(input), type };

@@ -14,11 +14,10 @@ import {
 import type { Plan, Reservation } from '../server/lib/scheduler';
 
 // 画面の区分と表示順
-const MASTER_TAB = { key: 'targets', label: 'マスター', item: 'URL', icon: Link2 } as const;
 const TABS = [
   { key: 'jobs', label: 'スケジュール', item: 'スケジュール', icon: CalendarClock },
-  { key: 'reservations', label: '予約/抑制', item: '臨時設定', icon: CalendarPlus },
-  MASTER_TAB,
+  { key: 'reservations', label: '予約/抑制', item: '予約', icon: CalendarPlus },
+  { key: 'targets', label: 'マスター', item: 'URL', icon: Link2 },
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -222,7 +221,7 @@ function apply() {
     const old = next.targets[index]?.name;
     next.targets[index] = { name, url };
 
-    // 名前を参照する定期実行と臨時設定も更新
+    // 名前を参照する定期実行と予約も更新
     for (const item of [...next.jobs, ...next.reservations]) {
       if (item.target === old) {
         item.target = name;
@@ -312,35 +311,15 @@ onMounted(reload);
         {{ busy ? '読み込み中…' : '設定を読み込めませんでした。' }}
       </div>
       <div
-        v-else-if="tab.key !== 'jobs' && !rows.length"
+        v-else-if="tab.key === 'targets' && !rows.length"
         class="empty"
       >
         <span class="symbol"><component
           :is="tab.icon"
           :size="32"
         /></span>
-        <h2>{{ needsTarget ? 'まずはURLを登録してください' : tab.item + 'がありません' }}</h2>
-        <p>
-          {{
-            needsTarget
-              ? '機器の操作に名前を付けると、予約時にその名前で選べます。'
-              : tab.key === 'targets'
-                ? '名前を付けてURLを登録すると、複数のスケジュールで利用できます。'
-                : '一度だけ実行する予約や、定期実行を一時的に止める期間を設定できます。'
-          }}
-        </p>
-        <button
-          v-if="needsTarget"
-          class="primary icon-only"
-          aria-label="URLを追加"
-          title="URLを追加"
-          @click="
-            tab = MASTER_TAB;
-            edit();
-          "
-        >
-          <Plus :size="18" />
-        </button>
+        <h2>URLがありません</h2>
+        <p>名前を付けてURLを登録すると、複数のスケジュールで利用できます。</p>
       </div>
       <article
         v-for="row in rows"
@@ -352,7 +331,10 @@ onMounted(reload);
         /></span>
         <div class="detail">
           <strong>{{ 'name' in row ? row.name : row.target === '*' ? 'すべての実行先' : row.target }}</strong>
-          <span v-if="'url' in row">{{ row.url }}</span>
+          <span
+            v-if="'url' in row"
+            class="url"
+          >{{ row.url }}</span>
           <div
             v-else-if="'cronExpression' in row"
             class="rule"
@@ -360,7 +342,7 @@ onMounted(reload);
             <code v-if="row.cronExpression">cron({{ row.cronExpression }})</code>
             <span>{{ row.description }}</span>
           </div>
-          <span v-else>{{ row.type === 'spot' ? '臨時予約' : '臨時抑制' }} · {{ row.start.replace('T', ' ') }}
+          <span v-else>{{ row.type === 'spot' ? '予約' : '抑制' }} · {{ row.start.replace('T', ' ') }}
             {{ row.type === 'silent' ? '– ' + row.end.replace('T', ' ') : '' }}</span>
         </div>
         <div class="actions">
@@ -401,95 +383,100 @@ onMounted(reload);
           <X :size="20" />
         </button>
       </div>
-      <p v-if="removing">
-        <strong>{{ draft.name || (draft.target === '*' ? 'すべての実行先' : draft.target) }}</strong>の{{
-          tab.item
-        }}を削除しますか？
-      </p>
-      <template v-else-if="tab.key === 'targets'">
-        <label>名前<input
-          v-model.trim="draft.name"
-          placeholder="リビングの照明"
-          required
-          maxlength="120"
-        ></label>
-        <label>実行先URL<input
-          v-model.trim="draft.url"
-          type="url"
-          placeholder="https://"
-          required
-        ></label>
-        <p>実行時に、このURLへ空のJSONオブジェクト（{}）をPOSTします。</p>
-      </template>
-      <template v-else>
-        <label v-if="tab.key === 'reservations'">種別<select
-          v-model="draft.type"
-          @change="draft.target = plan?.targets[0]?.name ?? ''"
-        >
-          <option value="spot">臨時予約</option>
-          <option value="silent">臨時抑制</option>
-        </select></label>
-        <label>実行先<select
-          v-model="draft.target"
-          required
-        >
-          <option
-            v-if="draft.type === 'silent'"
-            value="*"
-          >すべての実行先</option>
-          <option
-            v-for="item in plan?.targets"
-            :key="item.name"
-            :value="item.name"
-          >{{ item.name }}</option>
-        </select></label>
-        <template v-if="tab.key === 'jobs'">
-          <label>cron式<input
-            v-model="draft.cronExpression"
-            class="cron"
-            placeholder="空欄で定期実行を停止"
-            maxlength="200"
+      <div
+        v-if="open"
+        class="dialog-body"
+      >
+        <p v-if="removing">
+          <strong>{{ draft.name || (draft.target === '*' ? 'すべての実行先' : draft.target) }}</strong>の{{
+            tab.item
+          }}を削除しますか？
+        </p>
+        <template v-else-if="tab.key === 'targets'">
+          <label>名前<input
+            v-model.trim="draft.name"
+            placeholder="リビングの照明"
+            required
+            maxlength="120"
           ></label>
-          <p>分・時・日・月（0〜11）・曜日（0〜6）<br>曜日欄の指定 # 平日 / $ 土日祝 / @ 祝日を除く</p>
-          <div
-            class="preview"
-            aria-live="polite"
-          >
-            <strong><Timer :size="17" />次回以降の実行日時（JST）</strong>
-            <p
-              v-if="previewError"
-              role="alert"
-            >
-              {{ previewError }}
-            </p>
-            <p v-else-if="!draft.cronExpression.trim()">
-              定期実行は停止中です。
-            </p>
-            <p v-else-if="!times.length">
-              実行日時を確認中…
-            </p>
-            <div
-              v-for="time in times"
-              :key="time"
-              class="time"
-            >
-              {{ DATE_FORMAT.format(new Date(time + '+09:00')) }}<b>{{ time.slice(11) }}</b>
-            </div>
-          </div>
+          <label>実行先URL<input
+            v-model.trim="draft.url"
+            type="url"
+            placeholder="https://"
+            required
+          ></label>
+          <p>実行時に、このURLへ空のJSONオブジェクト（{}）をPOSTします。</p>
         </template>
         <template v-else>
-          <label>{{ draft.type === 'spot' ? '実行日時' : '開始日時' }}（JST）<input
-            v-model="draft.start"
-            type="datetime-local"
+          <label v-if="tab.key === 'reservations'">種別<select
+            v-model="draft.type"
+            @change="draft.target = plan?.targets[0]?.name ?? ''"
+          >
+            <option value="spot">予約</option>
+            <option value="silent">抑制</option>
+          </select></label>
+          <label>実行先<select
+            v-model="draft.target"
             required
-          ></label>
-          <label v-if="draft.type === 'silent'">終了日時（指定した分まで抑制）<input
-            v-model="draft.end"
-            type="datetime-local"
-            required
-          ></label>
+          >
+            <option
+              v-if="draft.type === 'silent'"
+              value="*"
+            >すべての実行先</option>
+            <option
+              v-for="item in plan?.targets"
+              :key="item.name"
+              :value="item.name"
+            >{{ item.name }}</option>
+          </select></label>
+          <template v-if="tab.key === 'jobs'">
+            <label>cron式<input
+              v-model="draft.cronExpression"
+              class="cron"
+              placeholder="空欄で定期実行を停止"
+              maxlength="200"
+            ></label>
+            <p>分・時・日・月（0〜11）・曜日（0〜6）<br>曜日欄の指定 # 平日 / $ 土日祝 / @ 祝日を除く</p>
+            <div
+              class="preview"
+              aria-live="polite"
+            >
+              <strong><Timer :size="17" />次回以降の実行日時（JST）</strong>
+              <p
+                v-if="previewError"
+                role="alert"
+              >
+                {{ previewError }}
+              </p>
+              <p v-else-if="!draft.cronExpression.trim()">
+                定期実行は停止中です。
+              </p>
+              <p v-else-if="!times.length">
+                実行日時を確認中…
+              </p>
+              <div
+                v-for="time in times"
+                :key="time"
+                class="time"
+              >
+                {{ DATE_FORMAT.format(new Date(time + '+09:00')) }}<b>{{ time.slice(11) }}</b>
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <label>{{ draft.type === 'spot' ? '実行日時' : '開始日時' }}（JST）<input
+              v-model="draft.start"
+              type="datetime-local"
+              required
+            ></label>
+            <label v-if="draft.type === 'silent'">終了日時（指定した分まで抑制）<input
+              v-model="draft.end"
+              type="datetime-local"
+              required
+            ></label>
+          </template>
         </template>
-      </template>
+      </div>
       <p
         v-if="message"
         role="alert"
@@ -503,7 +490,8 @@ onMounted(reload);
           @click="close"
         >
           キャンセル
-        </button><button
+        </button>
+        <button
           class="primary"
           :class="{ danger: removing }"
           :disabled="busy || !!previewError"
@@ -524,6 +512,7 @@ dialog {
   margin: 0;
   background: #f6f6f6;
   color: #222;
+  font-family: sans-serif;
   overflow-wrap: anywhere;
   font-size: 15px;
   line-height: 1.5;
@@ -659,9 +648,6 @@ article {
   height: 64px;
   border-radius: 21px;
 }
-.empty button {
-  margin: 22px auto 0;
-}
 p,
 .detail span {
   color: #555;
@@ -688,6 +674,8 @@ article {
   gap: 6px 12px;
 }
 code,
+.url,
+input[type="url"],
 input.cron {
   font-family: monospace;
   font-variant-ligatures: none;
@@ -711,18 +699,35 @@ code {
   height: 17px;
 }
 dialog {
+  --dialog-padding: 24px;
   width: min(92%, 470px);
   max-height: 92dvh;
-  overscroll-behavior: contain;
+  overflow: hidden;
   color: inherit;
-  padding: 24px;
+  padding: 0;
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
   background: #00000070;
 }
+form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(92dvh - 2px);
+}
 dialog .bar {
-  padding: 0;
+  flex: none;
+  padding: 14px var(--dialog-padding) 0;
+}
+.dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--dialog-padding) 20px;
+}
+form > [role='alert'] {
+  margin: 0 var(--dialog-padding) 10px;
+  overflow-y: auto;
 }
 label {
   display: block;
@@ -744,6 +749,15 @@ select {
   font-weight: 400;
   font-size: 16px;
   margin-top: 6px;
+}
+input[type="datetime-local"] {
+  appearance: none;
+  max-width: 100%;
+  min-height: 46px;
+}
+input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
 }
 input:focus,
 select:focus {
@@ -767,8 +781,10 @@ form p {
   font-variant-numeric: tabular-nums;
 }
 footer {
+  flex: none;
   justify-content: flex-end;
-  margin-top: 22px;
+  border-top: 1px solid #e9e9e9;
+  padding: 14px var(--dialog-padding);
 }
 [role='alert'] {
   padding: 12px;
@@ -835,7 +851,7 @@ footer {
     padding: 8px;
   }
   dialog {
-    padding: 18px;
+    --dialog-padding: 18px;
   }
 }
 </style>

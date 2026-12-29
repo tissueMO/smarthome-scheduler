@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
     response_type: 'in_channel',
     text:
       kind === 'spot'
-        ? target + ' の臨時予約を追加しました。 ' + start
+        ? target + ' の予約を追加しました。 ' + start
         : target + ' の定期実行を抑制します。 ' + start + ' ～ ' + end,
   };
 });

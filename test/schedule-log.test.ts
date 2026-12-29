@@ -59,7 +59,7 @@ test('起動時に読み込んだ実行先、定期実行、停止中の設定�
   assert.equal(logs.length, 0);
 });
 
-test('初期状態と設定変更、臨時予約、抑制の保存後にそれぞれ現在の全設定を記録する', (t) => {
+test('初期状態と設定変更、予約、抑制の保存後にそれぞれ現在の全設定を記録する', (t) => {
   const logs = capture(t);
   const store = new ScheduleStore(directory(t));
   assert.match(logs.join('\n'), /ジョブ0件/);
@@ -71,7 +71,7 @@ test('初期状態と設定変更、臨時予約、抑制の保存後にそれ�
   assert.match(logs.join('\n'), /更新/);
   assert.match(logs.join('\n'), /30 6 \* \* #/);
 
-  // 臨時予約と抑制の追加
+  // 予約と抑制の追加
   logs.length = 0;
   store.reserve('spot', { target: TARGET.name, start: '2099-01-01T12:00' });
   assert.match(logs.join('\n'), /スポット予約/);
@@ -106,7 +106,7 @@ test('プレビューと実行時刻以外は無出力で、実行時にはト�
   due(PLAN, new Date('2027-01-01T06:31:00+09:00'));
   assert.equal(logs.length, 0);
 
-  // 祝日の定期実行と臨時予約
+  // 祝日の定期実行と予約
   due({ ...PLAN, reservations: [{ type: 'spot', target: TARGET.name, start: '2027-01-01T06:30' }] }, now);
   assert.match(logs.join('\n'), /ジョブ#1 \[照明\] スキップ \(平日制約\)/);
   assert.match(logs.join('\n'), /スポット予約#1 \[照明\] トリガー/);

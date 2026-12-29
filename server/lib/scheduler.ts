@@ -26,7 +26,7 @@ const TARGET = z.strictObject({
 });
 const JOB = z.strictObject({ target: NAME, cronExpression: z.string().trim().max(200) });
 
-// 臨時予約と抑制
+// 予約と抑制
 const SPOT = z.strictObject({ type: z.literal('spot'), target: NAME, start: MINUTE });
 const SILENT = z
   .strictObject({
@@ -65,7 +65,7 @@ export function parsePlan(input: unknown): Plan {
   for (const item of [...plan.jobs, ...plan.reservations]) {
     if (item.target !== '*' && !names.has(item.target)) {
       throw new InvalidPlan(
-        '実行先が登録されていません。実行先を削除するには、先に関連するスケジュールと臨時設定を削除してください。',
+        '実行先が登録されていません。実行先を削除するには、先に関連するスケジュール、予約、抑制を削除してください。',
       );
     }
   }
@@ -77,7 +77,7 @@ export function parsePlan(input: unknown): Plan {
     }
   }
 
-  // 臨時予約と抑制を開始日時順に統一
+  // 予約と抑制を開始日時順に統一
   plan.reservations.sort((a, b) => a.start.localeCompare(b.start));
 
   return plan;
@@ -125,7 +125,7 @@ export function preview(job: Job, reservations: Reservation[], now: Date) {
 }
 
 /**
- * 現在の分に実行する定期ジョブと臨時予約の送信先を返します。
+ * 現在の分に実行する定期ジョブと予約の送信先を返します。
  */
 export function due(plan: Plan, now: Date) {
   const date = DateTime.fromJSDate(now, { zone: ZONE }).startOf('minute');
@@ -147,7 +147,7 @@ export function due(plan: Plan, now: Date) {
     }
   }
 
-  // 臨時予約は抑制の対象外
+  // 予約は抑制の対象外
   const spots = plan.reservations.filter((item) => item.type === 'spot');
   for (const [index, item] of spots.entries()) {
     if (item.start === date.toFormat(FORMAT)) {
