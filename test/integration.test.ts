@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authorized, publicSchedules, upcoming, SPOT_INPUT, SILENT_INPUT } from '../server/lib/integration.ts';
+import { authorized, integrationPath, publicSchedules, upcoming, SPOT_INPUT, SILENT_INPUT } from '../server/lib/integration.ts';
 import { due, type Plan } from '../server/lib/scheduler.ts';
 
 const START = '2027-01-01T00:00';
@@ -56,4 +56,12 @@ test('予約入力は実行先とJSTの分単位日時に限定する', () => {
   assert.equal(SPOT_INPUT.safeParse({ target: 'light', start: START }).success, true);
   assert.equal(SILENT_INPUT.safeParse({ target: '*', start: START, end: END }).success, true);
   assert.equal(SILENT_INPUT.safeParse({ target: '*', start: END, end: START }).success, false);
+});
+
+test('連携API配下だけを認証対象にする', () => {
+  assert.equal(integrationPath('/api/integrations/v1/schedules?x=1', '/'), true);
+  assert.equal(integrationPath('/scheduler/api/integrations/v1/spot', '/scheduler/'), true);
+  assert.equal(integrationPath('/api/integrations/v1/timeline', '/scheduler/'), true);
+  assert.equal(integrationPath('/scheduler/api/integrations/v10/spot', '/scheduler/'), false);
+  assert.equal(integrationPath('/api/schedules', '/'), false);
 });

@@ -17,10 +17,23 @@ export function authorized(token: string | undefined, authorization: string | un
   if (!token || !/^\S+$/.test(token)) {
     return false;
   }
-  const actual = Buffer.from(/^Bearer (\S+)$/i.exec(authorization ?? '')?.[1] ?? '');
+  const actual = Buffer.from(/^Bearer\s+(\S+)$/i.exec((authorization ?? '').trim())?.[1] ?? '');
   const expected = Buffer.from(token);
 
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/**
+ * Nuxtの公開ベースパスを考慮し、外部連携APIだけを判定します。
+ */
+export function integrationPath(path: string, baseURL: string) {
+  const pathname = path.split('?')[0] ?? '';
+  const prefix = baseURL.replace(/^\/+|\/+$/g, '');
+  const base = prefix ? '/' + prefix : '';
+  const relative = base && pathname.startsWith(base + '/') ? pathname.slice(base.length) : pathname;
+  const root = '/api/integrations/v1';
+
+  return relative === root || relative.startsWith(root + '/');
 }
 
 /**
