@@ -1,6 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { Conflict, type ScheduleStore } from './store.ts';
 import { z } from 'zod';
-import { MINUTE, NAME, InvalidPlan, minute, timeline, type Plan } from './scheduler.ts';
+import { MINUTE, NAME, InvalidPlan, minute, timeline, type Plan, type Reservation } from './scheduler.ts';
 
 export const SPOT_INPUT = z.strictObject({ target: NAME, start: MINUTE });
 export const SILENT_INPUT = z.strictObject({
@@ -57,4 +59,18 @@ export function upcoming(plan: Plan, input: unknown, now = new Date()) {
   }
 
   return { events: timeline(plan, start, end) };
+}
+
+/**
+ * 同じ予約や抑制を再送した場合は競合として扱い、重複した実行を防ぎます。
+ */
+export function registerReservation(store: ScheduleStore, reservation: Reservation) {
+  const { reservations } = store.list();
+  if (reservations.some((item) => isDeepStrictEqual(item, reservation))) {
+    throw new Conflict();
+  }
+
+  store.reserve(reservation.type, reservation);
+
+  return { reservation };
 }

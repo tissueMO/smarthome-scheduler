@@ -1,6 +1,10 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authorized, integrationPath, publicSchedules, upcoming, SPOT_INPUT, SILENT_INPUT } from '../server/lib/integration.ts';
+import { Conflict, ScheduleStore } from '../server/lib/store.ts';
+import { registerReservation, authorized, integrationPath, publicSchedules, upcoming, SPOT_INPUT, SILENT_INPUT } from '../server/lib/integration.ts';
 import { due, type Plan } from '../server/lib/scheduler.ts';
 
 const START = '2027-01-01T00:00';
@@ -65,3 +69,22 @@ test('連携API配下だけを認証対象にする', () => {
   assert.equal(integrationPath('/scheduler/api/integrations/v10/spot', '/scheduler/'), false);
   assert.equal(integrationPath('/api/schedules', '/'), false);
 });
+
+const RESERVATIONS = [
+  { type: 'spot', target: 'light', start: '2099-01-01T10:00' },
+  { type: 'silent', target: '*', start: '2099-01-01T10:00', end: '2099-01-01T10:30' },
+] as const;
+
+for (const item of RESERVATIONS) {
+  test(`連携APIの同一予約を二重登録しない（${item.type}）`, (t) => {
+    const directory = mkdtempSync(join(tmpdir(), 'integration-'));
+    t.after(() => rmSync(directory, { recursive: true }));
+
+    const store = new ScheduleStore(directory);
+    store.replace({ ...store.list(), targets: PLAN.targets });
+    registerReservation(store, item);
+
+    assert.throws(() => registerReservation(store, item), Conflict);
+    assert.deepEqual(new ScheduleStore(directory).list().reservations, [item]);
+  });
+}

@@ -1,5 +1,5 @@
 import { store } from '../../../lib/http';
-import { SPOT_INPUT } from '../../../lib/integration';
+import { SPOT_INPUT, registerReservation } from '../../../lib/integration';
 import { integrationSubmit, integrationBody } from '../../../lib/integration-http';
 
 /**
@@ -8,8 +8,7 @@ import { integrationSubmit, integrationBody } from '../../../lib/integration-htt
 export default defineEventHandler((event) => {
   return integrationSubmit(event, async () => {
     const reservation = SPOT_INPUT.parse(await integrationBody(event));
-    store.reserve('spot', reservation);
 
-    return { reservation: { type: 'spot', ...reservation } };
+    return registerReservation(store, { type: 'spot', ...reservation });
   });
 });
