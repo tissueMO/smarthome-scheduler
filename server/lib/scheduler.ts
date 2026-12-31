@@ -7,13 +7,13 @@ export { InvalidPlan };
 const FORMAT = 'yyyy-MM-dd\'T\'HH:mm';
 
 // 実行先の名前と日時の共通制約
-const NAME = z
+export const NAME = z
   .string()
   .trim()
   .min(1)
   .max(120)
   .refine((name) => name !== '*');
-const MINUTE = z.iso.datetime({ local: true, precision: -1 }).refine((value) => value.length === 16);
+export const MINUTE = z.iso.datetime({ local: true, precision: -1 }).refine((value) => value.length === 16);
 
 // マスターと定期実行
 const TARGET = z.strictObject({
@@ -122,6 +122,54 @@ export function preview(job: Job, reservations: Reservation[], now: Date) {
   }
 
   return times;
+}
+
+/**
+ * 指定期間内の実行予定を、実行時と同じ条件で求めます。
+ */
+export function timeline(plan: Plan, start: string, end: string) {
+  const range = z.strictObject({ start: MINUTE, end: MINUTE }).parse({ start, end });
+  const first = DateTime.fromISO(range.start, { zone: ZONE });
+  const last = DateTime.fromISO(range.end, { zone: ZONE });
+  if (last < first || last.diff(first, 'days').days > 31) {
+    throw new InvalidPlan('31日以内の期間を指定してください。');
+  }
+
+  const events: { target: string; time: string; type: 'scheduled' | 'spot' }[] = [];
+  for (const job of plan.jobs) {
+    if (!job.cronExpression) {
+      continue;
+    }
+
+    const cron = parseCron(job.cronExpression, first.minus({ minutes: 1 }).toJSDate());
+    while (cron.hasNext()) {
+      const time = DateTime.fromJSDate(cron.next().toDate(), { zone: ZONE });
+      if (time > last) {
+        break;
+      }
+
+      const skip = skipReason(job, plan.reservations, time);
+      if (skip) {
+        cron.reset(skip.until.toJSDate());
+      } else {
+        events.push({ target: job.target, time: time.toFormat(FORMAT), type: 'scheduled' });
+      }
+      if (events.length > 2000) {
+        throw new InvalidPlan('実行予定が多すぎます。対象期間を短くしてください。');
+      }
+    }
+  }
+
+  for (const item of plan.reservations) {
+    if (item.type === 'spot' && start <= item.start && item.start <= end) {
+      events.push({ target: item.target, time: item.start, type: 'spot' });
+    }
+  }
+  if (events.length > 2000) {
+    throw new InvalidPlan('実行予定が多すぎます。対象期間を短くしてください。');
+  }
+
+  return events.sort((a, b) => a.time.localeCompare(b.time));
 }
 
 /**
