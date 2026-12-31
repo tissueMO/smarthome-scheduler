@@ -4,6 +4,8 @@ services:
       context: .
       target: development
     init: true
+    environment:
+      NUXT_INTEGRATION_API_TOKEN: ${NUXT_INTEGRATION_API_TOKEN:-}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
