@@ -1,4 +1,4 @@
-import { store } from '../lib/http';
+import { getStore } from '../lib/store.ts';
 
 /**
  * 設定の一覧を返します。
@@ -6,5 +6,5 @@ import { store } from '../lib/http';
 export default defineEventHandler((event) => {
   setResponseHeader(event, 'cache-control', 'no-store');
 
-  return store.list();
+  return getStore().list();
 });

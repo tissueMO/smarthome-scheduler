@@ -1,5 +1,5 @@
-import { store } from '../lib/http';
-import { due, logName } from '../lib/scheduler';
+import { due, logName } from '../lib/scheduler.ts';
+import { getStore } from '../lib/store.ts';
 
 /**
  * 分の境界で最新の設定を参照し、終了時にタイマーを解除します。
@@ -22,7 +22,7 @@ export default defineNitroPlugin((app) => {
     schedule();
 
     // 同時刻に予定された操作を並列に送信
-    const targets = due(store.list(), new Date());
+    const targets = due(getStore().list(), new Date());
     await Promise.all(
       targets.map(async ({ name, url }) => {
         try {

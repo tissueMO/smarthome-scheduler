@@ -1,7 +1,6 @@
 *
 !app/
 !server/
-!scripts/
 !shared/
 !test/
 !package*.json

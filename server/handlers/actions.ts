@@ -1,4 +1,6 @@
-import { store, submit } from '../lib/http';
+import { ZodError } from 'zod';
+import { InvalidPlan } from '../lib/scheduler.ts';
+import { Conflict, getStore } from '../lib/store.ts';
 
 /**
  * Slackのコマンドを受け取り、登録結果を直接返します。
@@ -25,7 +27,22 @@ export default defineEventHandler(async (event) => {
   const target = parts.join(' ') || '*';
 
   // 保存完了後に登録結果を返信
-  submit(() => store.reserve(kind, kind === 'spot' ? { target, start } : { target, start, end }));
+  try {
+    getStore().reserve(kind, kind === 'spot' ? { target, start } : { target, start, end });
+  } catch (error) {
+    if (error instanceof Conflict) {
+      throw createError({
+        statusCode: 409,
+        message: '設定が変更されました。画面を再読み込みしてから、もう一度お試しください。',
+      });
+    } else if (error instanceof ZodError || error instanceof InvalidPlan) {
+      throw createError({
+        statusCode: 400,
+        message: error instanceof InvalidPlan ? error.message : '名前、URL、日時の指定を確認してください。',
+      });
+    }
+    throw error;
+  }
 
   return {
     response_type: 'in_channel',

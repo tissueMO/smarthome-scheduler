@@ -4,6 +4,19 @@ import { z } from 'zod';
 import { join } from 'node:path';
 import { InvalidPlan, logName, minute, parsePlan, type Plan } from './scheduler.ts';
 
+let defaultStore: ScheduleStore | undefined;
+
+/**
+ * サーバー全体で共有する設定ストアを返します。
+ */
+export function getStore() {
+  if (!defaultStore) {
+    defaultStore = new ScheduleStore(process.env.SCHEDULES_PATH || '.data');
+  }
+
+  return defaultStore;
+}
+
 /**
  * 現行形式の設定ファイルの場所を返します。
  */

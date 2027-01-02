@@ -16,4 +16,4 @@ RUN npm test && npm run lint && npm run typecheck && npm run build
 
 FROM base AS production
 COPY --from=build --chown=node:node /app/.output ./.output
-CMD ["sh", "-c", "node .output/migrate.cjs && exec node .output/server/index.mjs"]
+CMD ["node", ".output/server/index.mjs"]

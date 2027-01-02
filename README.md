@@ -95,10 +95,10 @@ AI などの外部システム向けに、設定と今後の実行予定の取�
 
 | メソッドとパス | 操作 |
 | --- | --- |
-| `GET /api/integrations/v1/schedules` | 実行先名、定期実行、予約、抑制の一覧 |
-| `GET /api/integrations/v1/timeline` | 指定期間の実行予定 |
-| `POST /api/integrations/v1/spot` | 臨時予約 |
-| `POST /api/integrations/v1/silent` | 定期実行の抑制 |
+| `GET /api/integrations/schedules` | 実行先名、定期実行、予約、抑制の一覧 |
+| `GET /api/integrations/timeline` | 指定期間の実行予定 |
+| `POST /api/integrations/spot` | 臨時予約 |
+| `POST /api/integrations/silent` | 定期実行の抑制 |
 
 タイムラインは `start`、`end` をクエリーに指定します。
 いずれも JST の分単位で、現在以降・31日以内の期間を指定してください。

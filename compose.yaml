@@ -10,7 +10,6 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - ./app:/app/app
-      - ./scripts:/app/scripts
       - ./server:/app/server
       - ./shared:/app/shared
       - ./test:/app/test
